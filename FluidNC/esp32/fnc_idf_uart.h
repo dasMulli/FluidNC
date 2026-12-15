@@ -9,7 +9,9 @@
 // clang-format off
 #include <esp_idf_version.h>
 
-#if ESP_IDF_VERSION_MAJOR >= 5
+#if ESP_IDF_VERSION_MAJOR >= 6
+#include "fnc_idf_uart_6_1.h"
+#elif ESP_IDF_VERSION_MAJOR >= 5
 #if ESP_IDF_VERSION_MINOR == 1
 #include "fnc_idf_uart_5_1.h"
 #elif ESP_IDF_VERSION_MINOR == 3
