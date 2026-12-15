@@ -29,11 +29,11 @@ idf_component_register(SRCS AssertionFailed.cpp
                             # esp32s2/GPIOCapabilities.cpp
                             esp32s3/Console.cpp
                             esp32s3/GPIOCapabilities.cpp
-                            esp32s3/USBCDCChannel_IDF.cpp
-                            esp32s3/USBHostDriver.cpp
-                            esp32s3/UsbHostUart.cpp
+                            usb/USBCDCChannel_IDF.cpp
+                            usb/USBHostDriver.cpp
+                            usb/UsbHostUart.cpp
                             esp32s3/i2s_engine_dedicated.c
-                       INCLUDE_DIRS "." ".." "../include" "../lib/TMCStepper/src" "esp32s3" "../src"
+                       INCLUDE_DIRS "." ".." "../include" "../lib/TMCStepper/src" "esp32s3" "usb" "../src"
                        REQUIRES esp_driver_uart driver fatfs vfs spiffs esp_driver_sdspi esp_timer arduino-esp32 nvs_flash esp_driver_gpio mbedtls esp_tinyusb
                        PRIV_REQUIRES espcoredump
                        WHOLE_ARCHIVE)

@@ -42,7 +42,7 @@ SECTIONS = [
     ("uartN", [("Uart.cpp", "Uart")], None),
     (
         "uartN.usb_host",
-        [("../esp32/esp32s3/UsbHostUart.cpp", "UsbHostUart")],
+        [("../esp32/usb/UsbHostUart.cpp", "UsbHostUart")],
         "Optional nested subsection of a uartN: block, selecting a USB-host virtual COM port "
         "backend (ESP32-S3 only) instead of a hardware UART -- registered via UartFactory, like "
         "a motor/spindle type. When present, the uartN:'s own txd/rxd/baud/mode fields do not apply.",
