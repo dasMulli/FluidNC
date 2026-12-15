@@ -86,6 +86,10 @@ uint32_t stepTimerInit(bool (*callback)(void)) {
 // #    include "esp_intr_types.h"
 #    if ESP_IDF_VERSION_MAJOR >= 6
 #        include "hal/timer_periph.h"
+#        ifdef CONFIG_IDF_TARGET_ESP32S31
+#            include "esp_private/periph_ctrl.h"
+#            include "esp_private/esp_clk_tree_common.h"
+#        endif
 #    else
 #        include "soc/timer_periph.h"
 #    endif
@@ -137,6 +141,16 @@ void IRAM stepTimerStop() {
 }
 
 uint32_t stepTimerInit(bool (*callback)(void)) {
+#    ifdef CONFIG_IDF_TARGET_ESP32S31
+    // The timer's function clock is gated off at startup and its source
+    // defaults to XTAL.  Select the 80 MHz REF_F80M clock that fTimers
+    // assumes and ungate it, as the IDF gptimer driver does.
+    esp_clk_tree_enable_src(SOC_MOD_CLK_REF_F80M, true);
+    PERIPH_RCC_ATOMIC() {
+        timer_ll_set_clock_source(0, TIMER_0, GPTIMER_CLK_SRC_REF_F80M);
+        timer_ll_enable_clock(0, TIMER_0, true);
+    }
+#    endif
     timer_ll_enable_intr(&TIMERG0, TIMER_LL_EVENT_ALARM(TIMER_0), false);
     timer_ll_enable_counter(&TIMERG0, TIMER_0, false);
     timer_ll_set_reload_value(&TIMERG0, TIMER_0, 0ULL);

@@ -22,6 +22,8 @@
 #    include <esp32s3/rom/gpio.h>
 #elif CONFIG_IDF_TARGET_ESP32C3
 #    include <esp32c3/rom/gpio.h>
+#elif CONFIG_IDF_TARGET_ESP32S31
+#    include <esp32s31/rom/gpio.h>
 #else
 #    error Target CONFIG_IDF_TARGET is not supported
 #endif
@@ -150,14 +152,23 @@ void IRAM_ATTR PwmPin::setDuty(uint32_t duty) {
     // ledc_set_duty(speedmode, ledc_channel_t(c), duty);
     // This does:
 
+#if CONFIG_IDF_TARGET_ESP32S31
+    // Two LEDC instances; the driver uses speed mode N as instance N, so LEDC0
+    auto& ch = LEDC0.channel_group[speedmode].channel[c];
+#else
     auto& ch = LEDC.channel_group[speedmode].channel[c];
+#endif
 
     // These can be ignored because they should have been set by initial set_duty / update_duty (ctor):
     // ch.conf1.duty_inc   = 1;
     // ch.conf1.duty_num   = 1;
     // ch.conf1.duty_cycle = 1;
     // ch.conf1.duty_scale = 0;
+#if CONFIG_IDF_TARGET_ESP32S31
+    ch.duty_init.duty = duty << 4;
+#else
     ch.duty.duty = duty << 4;
+#endif
 
     // -> ledc_hal_set_sig_out_en(&(p_ledc_obj[speed_mode]->ledc_hal), channel, true);
     ch.conf0.sig_out_en = on;
@@ -165,7 +176,11 @@ void IRAM_ATTR PwmPin::setDuty(uint32_t duty) {
     while (ch.conf1.duty_start) {}
     ch.conf1.duty_start = on;
     // -> ledc_ls_channel_update(speed_mode, channel); // Doesn't seem to hurt for high speed channels.
+#if CONFIG_IDF_TARGET_ESP32S31
+    ch.conf0.para_up = 1;
+#else
     ch.conf0.low_speed_update = 1;
+#endif
 
     // log_debug("Setting duty to " << duty);
 }

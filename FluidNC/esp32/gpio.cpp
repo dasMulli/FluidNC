@@ -76,7 +76,12 @@ void gpio_route(pinnum_t pin, uint32_t signal) {
         return;
     }
     gpio_num_t gpio = (gpio_num_t)pin;
+#ifdef CONFIG_IDF_TARGET_ESP32S31
+    // IDF 6.1 for the S31 does not define GPIO_PIN_MUX_REG[]
+    esp_rom_gpio_pad_select_gpio(gpio);
+#else
     PIN_FUNC_SELECT(GPIO_PIN_MUX_REG[gpio], PIN_FUNC_GPIO);
+#endif
     gpio_set_direction(gpio, (gpio_mode_t)GPIO_MODE_DEF_OUTPUT);
     esp_rom_gpio_connect_out_signal(gpio, signal, false, false);
 }
