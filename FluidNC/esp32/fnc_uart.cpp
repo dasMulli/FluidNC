@@ -5,6 +5,7 @@
 #include "fnc_idf_uart.h"
 #include "esp_system.h"
 #include "hal/uart_hal.h"
+#include <soc/soc_caps.h>
 #include "Protocol.h"
 
 #include "freertos/FreeRTOS.h"
@@ -138,13 +139,19 @@ std::map<UartParity, uart_parity_t> parity_mode = {
 #    define fnc_uart_config_t uart_config_t
 #endif
 
+#if SOC_UART_SUPPORT_APB_CLK
+static const uart_sclk_t uart_sclk = UART_SCLK_APB;
+#else
+static const uart_sclk_t uart_sclk = UART_SCLK_DEFAULT;  // No APB clock for UARTs, e.g. ESP32-S31
+#endif
+
 void uart_mode(uint32_t uart_num, uint32_t baud, UartData dataBits, UartParity parity, UartStop stopBits) {
     uart_port_t port = (uart_port_t)uart_num;
     if (port) {
         // Zero the fields not set here, e.g. IDF 6's rx_glitch_filt_thresh,
         // which uart_param_config() asserts on
         fnc_uart_config_t conf = {};
-        conf.source_clk          = UART_SCLK_APB;
+        conf.source_clk          = uart_sclk;
         conf.baud_rate           = baud;
         conf.data_bits           = datalen[dataBits];
         conf.parity              = parity_mode[parity];
@@ -155,7 +162,7 @@ void uart_mode(uint32_t uart_num, uint32_t baud, UartData dataBits, UartParity p
         fnc_uart_param_config(port, &conf);
     } else {
         uart_config_t conf = {};
-        conf.source_clk          = UART_SCLK_APB;
+        conf.source_clk          = uart_sclk;
         conf.baud_rate           = baud;
         conf.data_bits           = datalen[dataBits];
         conf.parity              = parity_mode[parity];
