@@ -1,7 +1,11 @@
 #include "Driver/delay_usecs.h"
 
 #include <esp_attr.h>  // IRAM_ATTR
-#include <xtensa/core-macros.h>
+#if __riscv
+#    include <esp_cpu.h>  // esp_cpu_get_cycle_count
+#else
+#    include <xtensa/core-macros.h>
+#endif
 
 #include <sdkconfig.h>
 
@@ -60,5 +64,9 @@ void IRAM_ATTR spinUntil(int32_t endTicks) {
 // and factored so it can be used in different ways.
 
 int32_t IRAM_ATTR getCpuTicks() {
+#if __riscv
+    return esp_cpu_get_cycle_count();
+#else
     return XTHAL_GET_CCOUNT();
+#endif
 }
