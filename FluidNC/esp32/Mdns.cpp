@@ -46,7 +46,9 @@ namespace WebUI {
         }
     }
     void Mdns::remove(const char* service, const char* proto) {
-        if (mdnsInterfaceUp() && _enable->get()) {
+        // Callers may remove a service that was never added, and
+        // mdns_service_remove() logs an error for a missing service.
+        if (mdnsInterfaceUp() && _enable->get() && mdns_service_exists(service, proto, NULL)) {
             mdns_service_remove(service, proto);
         }
     }
