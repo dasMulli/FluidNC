@@ -37,10 +37,11 @@ def find_tool(tool_name, toolchain_prefix=None, mcu=None):
     # Try MCU-specific prefixes
     prefixes = []
     if mcu:
-        if "s3" in mcu:
-            prefixes = ["xtensa-esp32s3-elf-", "xtensa-esp-elf-"]
-        elif "c3" in mcu or "c6" in mcu or "h2" in mcu:
+        # "esp32s31" contains "s3" but is RISC-V, so test for it first
+        if "s31" in mcu or "c3" in mcu or "c6" in mcu or "h2" in mcu:
             prefixes = ["riscv32-esp-elf-"]
+        elif "s3" in mcu:
+            prefixes = ["xtensa-esp32s3-elf-", "xtensa-esp-elf-"]
         else:
             prefixes = ["xtensa-esp32-elf-", "xtensa-esp-elf-"]
     else:
