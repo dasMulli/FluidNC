@@ -53,6 +53,7 @@ jobs:
   build:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     strategy:
+      fail-fast: false
       matrix:
         os:
           - ubuntu-latest
@@ -67,6 +68,12 @@ jobs:
         pio_env_variant:
           - ""
           - "_s3"
+          - "_s31"
+        include:
+          # Also build noradio_s31, the S31 env without WiFi.
+          - os: ubuntu-latest
+            pio_env: noradio
+            pio_env_variant: "_s31"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -86,7 +93,11 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.platformio
-          key: platformio-${{ runner.os }}
+          # One cache per variant: the S31 envs use a newer pioarduino
+          # platform that installs different versions into the same package
+          # folders as the ESP32/S3 one, so a shared cache would be restored
+          # with the wrong packages and reinstalled on every run.
+          key: platformio-${{ runner.os }}-esp32${{ matrix.pio_env_variant }}
       - name: Build target ${{ matrix.pio_env }}${{ matrix.pio_env_variant }}
         run: pio run -e ${{ matrix.pio_env }}${{ matrix.pio_env_variant }}
       - if: matrix.os == 'ubuntu-latest'
