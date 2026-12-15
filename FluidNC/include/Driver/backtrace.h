@@ -16,8 +16,13 @@ extern "C" {
 typedef struct {
     uint32_t pc;                                   // Faulting program counter
     uint32_t excvaddr;                             // Exception virtual address
-    uint32_t exccause;                             // Exception cause code
-    uint32_t addresses[BACKTRACE_MAX_ADDRESSES];   // Backtrace PC addresses
+    // Exception cause code.  On RISC-V: mcause for a CPU fault, else 1000 +
+    // IDF panic_exception_t (1001 interrupt WDT, 1003 abort or task WDT,
+    // 1004 cache error or stack protection).
+    uint32_t exccause;
+    // Backtrace PC addresses.  On RISC-V, [1] is ra - 2, inside the call
+    // instruction, so it resolves to the call site.
+    uint32_t addresses[BACKTRACE_MAX_ADDRESSES];
     size_t   num_addresses;                        // Number of valid entries
 } backtrace_t;
 

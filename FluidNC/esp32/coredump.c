@@ -23,6 +23,11 @@
 #if defined(CONFIG_IDF_TARGET_ESP32) || defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3)
 #include "xtensa_context.h"
 #define BACKTRACE_XTENSA 1
+#elif defined(__riscv)
+#include "riscv/rvruntime-frames.h"
+#define BACKTRACE_RISCV 1
+// Added to panic_exception_t codes so they cannot be read as an mcause value
+#define BACKTRACE_PANIC_CODE_BASE 1000
 #endif
 
 // Magic value + CRC to validate the saved backtrace across resets
@@ -112,8 +117,45 @@ static void IRAM_ATTR backtrace_save(panic_info_t* info) {
             break;
         }
     }
+#elif defined(BACKTRACE_RISCV)
+    // RISC-V: save the faulting PC and the return address register.  No
+    // stack walk.  ra is the faulting function's return address only if
+    // that function has not overwritten it yet: leaf functions, or a fault
+    // before the prologue saves ra / after the epilogue restores it.  In a
+    // non-leaf function ra points just after its most recent call, so the
+    // second address can be in the faulting function itself, not its caller.
+    //
+    // We store ra - 2, which lies inside the call instruction (2 or 4 bytes
+    // long).  ra itself can be the first address of the next function when
+    // the call was a function's last instruction (noreturn calls, such as
+    // esp_system_abort() -> panic_abort()), and addr2line would then name
+    // that unrelated function.
+    //
+    // After abort() the PC is inside the abort path (panic_abort), not in
+    // the code that called abort().
+    RvExcFrame* frame = (RvExcFrame*)info->frame;
+
+    bt->pc            = frame->mepc;
+    bt->addresses[0]  = frame->mepc;
+    bt->addresses[1]  = frame->ra ? frame->ra - 2 : 0;
+    bt->num_addresses = 2;
+
+    // mcause/mtval are only valid for a real CPU exception.  A task
+    // watchdog panic passes the interrupted task's saved context, where
+    // those slots are stale stack words, and abort() traps via "unimp".
+    // For those, record 1000 + IDF's panic_exception_t code and no address,
+    // so the code cannot be mistaken for an mcause value (it is printed in
+    // decimal): 1001 interrupt watchdog, 1003 abort() or task watchdog,
+    // 1004 cache error or stack protection.
+    if (info->exception == PANIC_EXCEPTION_FAULT && !info->pseudo_excause) {
+        bt->exccause = frame->mcause;
+        bt->excvaddr = frame->mtval;
+    } else {
+        bt->exccause = BACKTRACE_PANIC_CODE_BASE + (uint32_t)info->exception;
+        bt->excvaddr = 0;
+    }
 #else
-    // Non-Xtensa: just save what the panic_info gives us
+    // Other targets: just save what the panic_info gives us
     bt->pc            = (uint32_t)(uintptr_t)info->addr;
     bt->excvaddr      = 0;
     bt->exccause      = (uint32_t)info->exception;
