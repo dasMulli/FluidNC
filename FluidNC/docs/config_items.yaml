@@ -547,6 +547,12 @@ uartN:
     description: |
       Pin used to receive data from the connected device. At least one of txd_pin/rxd_pin must be set. An rxd_pin-only UART (e.g. a button panel) is valid, but be aware the Grbl "ok" response flow-control won't be sent on an rx-only UART -- real-time commands are safe, but other commands may be problematic.
 
+  single_wire:
+    type: boolean
+    default: 'false'
+    description: |
+      Half-duplex on one wire: txd_pin both transmits and receives, and rxd_pin must be left unset. The pin is driven open-drain, so the line needs a pull-up (the MCU's internal pull-up is enabled; an external one is usually needed too). The receiver also hears every byte it sends. Used for a TMC2208/TMC2209 PDN_UART wired straight to one GPIO through a series resistor.
+
   rts_pin:
     type: pin
     default: 'NO_PIN'

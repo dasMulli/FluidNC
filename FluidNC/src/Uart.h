@@ -57,6 +57,8 @@ public:
     Pin _rts_pin;
     Pin _cts_pin;
 
+    bool _single_wire = false;  // TX and RX share txd_pin (open-drain, half duplex)
+
     // Factory-created backend (e.g. UsbHostUart).  When set, all
     // Stream/Uart methods delegate to _factory_inst, mirroring how
     // Motor delegates to MotorDriver via MotorFactory.

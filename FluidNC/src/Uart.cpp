@@ -4,6 +4,7 @@
 #include "Uart.h"
 #include "Configuration/GenericFactory.h"
 #include <Driver/fluidnc_uart.h>
+#include <Driver/fluidnc_gpio.h>
 
 std::string encodeUartMode(UartData wordLength, UartParity parity, UartStop stopBits) {
     std::string s;
@@ -137,6 +138,21 @@ void Uart::begin() {
         _configured = false;
         log_config_error("UART:" << _uart_num << " both TXD and RXD pins are undefined");
         return;
+    }
+    if (_single_wire) {
+        if (_txd_pin.undefined() || _rxd_pin.defined()) {
+            _configured = false;
+            log_config_error("UART:" << _uart_num << " single_wire needs txd_pin and no rxd_pin");
+            return;
+        }
+        // One wire carries both directions.  The pad is open-drain so the
+        // far end can pull the line low while we idle high, and its input is
+        // enabled so the UART receiver hears the reply (and our own echo).
+        // gpio_mode() must run before setPins(), because enabling a GPIO output
+        // disconnects any peripheral signal routed to the pad.
+        txd = _txd_pin.getNative(Pin::Capabilities::UART | Pin::Capabilities::Output | Pin::Capabilities::Input);
+        rxd = txd;
+        gpio_mode(txd, true, true, true, false, true);
     }
     if (setPins(txd, rxd, rts, cts)) {
         _configured = false;
@@ -308,6 +324,15 @@ void Uart::group(Configuration::HandlerBase& handler) {
     // Grbl "ok" response flow-control won't be sent on an rx-only UART -- real-time
     // commands are safe, but other commands may be problematic.
     handler.item("rxd_pin", _rxd_pin);
+
+    // @config single_wire
+    // @default false
+    // Half-duplex on one wire: txd_pin both transmits and receives, and rxd_pin must be
+    // left unset. The pin is driven open-drain, so the line needs a pull-up (the MCU's
+    // internal pull-up is enabled; an external one is usually needed too). The receiver
+    // also hears every byte it sends. Used for a TMC2208/TMC2209 PDN_UART wired straight
+    // to one GPIO through a series resistor.
+    handler.item("single_wire", _single_wire);
 
     // @config rts_pin
     // @default NO_PIN
