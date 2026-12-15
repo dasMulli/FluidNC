@@ -600,16 +600,15 @@ void protocol_main_loop() {
         // check to see if we should disable the stepper drivers
         // If idleEndTime is 0, no disable is pending.
 
-        // "(ticks() - EndTime) > 0" is a twos-complement arithmetic trick
-        // for avoiding problems when the number space wraps around from
-        // negative to positive or vice-versa.  It always works if EndTime
-        // is set to "timer() + N" where N is less than half the number
-        // space.  Using "timer() > EndTime" fails across the positive to
-        // negative transition using signed comparison, and across the
-        // negative to positive transition using unsigned.
+        // The tick counter wraps, so compare by subtracting in uint32_t and
+        // reading the difference as signed: that works whenever idleEndTime
+        // is "now + N" with N less than half the counter range.  Comparing
+        // "now > idleEndTime" directly fails across a wrap, and so does a
+        // subtraction in int32_t, because signed overflow is undefined and
+        // the compiler may turn "(now - end) > 0" back into "now > end".
 
-        if (idleEndTime && (getCpuTicks() - idleEndTime) > 0) {
-            idleEndTime = 0;  //
+        if (idleEndTime && (int32_t)((uint32_t)getCpuTicks() - (uint32_t)idleEndTime) > 0) {
+            idleEndTime = 0;
             Axes::set_disable(true, false);
         }
     }

@@ -34,16 +34,19 @@ int32_t IRAM_ATTR usToCpuTicks(int32_t us) {
     return us * ticks_per_us;
 }
 
+// The tick arithmetic is done in uint32_t because the counter wraps.  With
+// int32_t the overflow is undefined, and GCC turns "(now - end) < 0" into
+// "now < end", which returns at once whenever end has wrapped negative.
 int32_t IRAM_ATTR usToEndTicks(int32_t us) {
-    return getCpuTicks() + usToCpuTicks(us);
+    return (int32_t)((uint32_t)getCpuTicks() + (uint32_t)usToCpuTicks(us));
 }
 
-// At the usual ESP32 clock rate of 240MHz, the range of this is
-// just under 18 seconds, but it really should be used only for
-// short delays up to a few tens of microseconds.
+// The usable range is half the 32-bit counter wrap: just under 9 seconds
+// at 240 MHz and 6.7 seconds at 320 MHz, but this really should be used
+// only for short delays up to a few tens of microseconds.
 
 void IRAM_ATTR spinUntil(int32_t endTicks) {
-    while ((getCpuTicks() - endTicks) < 0) {
+    while ((int32_t)((uint32_t)getCpuTicks() - (uint32_t)endTicks) < 0) {
 #ifdef ESP32
         asm volatile("nop");
 #endif
